@@ -468,11 +468,13 @@ def _run_strategy_chain(content: str, old_string: str, new_string: str, replace_
                 return content, 0, None, drift_err
 
         effective_new = _maybe_unescape_new_string(new_string, content, matches, old_string)
+        # For ANY non-exact match strategy, preserve the file region's typography and unchanged bytes
+        # instead of silently flattening smart quotes, em-dashes, or trailing spaces (Issue #163683).
+        plan = _unicode_edit_plan(old_string, effective_new) if old_string is not None else None
         new_content = _apply_replacements(
             content, matches, effective_new,
             old_string=old_string if strategy_name != "exact" else None,
-            unicode_plan=(_unicode_edit_plan(old_string, effective_new)
-                          if strategy_name == "unicode_normalized" else None))
+            unicode_plan=plan)
         _note_edit_match(strategy_name)
         return new_content, len(matches), strategy_name, None
     return None
